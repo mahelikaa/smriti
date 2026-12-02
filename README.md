@@ -34,8 +34,10 @@ flowchart LR
     A -->|embed query, exact per-user search| DB
 ```
 
-1. `POST /v1/users/{id}/turns` stores the message and enqueues an extraction
-   job in the same transaction. Retries with the same `external_id` are
+1. `POST /v1/users/{id}/turns` stores the message and, for user turns,
+   enqueues an extraction job in the same transaction. Assistant turns are
+   stored but never extracted, so the companion's own words can't become
+   facts about the user. Retries with the same `external_id` are
    idempotent; a conflicting retry gets a 409.
 2. The worker claims a job with `FOR UPDATE SKIP LOCKED` and a 60 s lease, so
    several workers never take the same job and a crashed worker's job is
@@ -79,8 +81,8 @@ latency depends on how many memories one user has, not the table size.
 
 **Reranking is opt-in.** Voyage rerank-3 over the top 20 lifts recall@1 from
 64% to 80% (basic queries 66% to 85%), but adds 427 ms at p50 and 750 ms at
-p95 to a search that otherwise takes under 40 ms. The cheaper rerank-3-lite
-only reached 67% and dropped recall@5 to 88%. So the caller decides: a chat
+p95 to a search whose p99 is otherwise 40 ms. The cheaper rerank-3-lite
+only reached 67% and dropped recall@5 to 89%. So the caller decides: a chat
 reply that can wait asks for `rerank=true`, anything latency-bound does not.
 If the reranker fails, search returns the vector order instead of an error.
 
@@ -96,8 +98,8 @@ Voyage clients are faked, so CI needs no API keys.
 - **recall@1 is 64% without the reranker, 80% with it.** With many similar
   memories (a sister's wedding and a cousin's engagement), the right one is
   in the top 5 but often not first. The reranker fixes most of these but costs
-  ~0.4 s, and on the hard set it trades two misses for two new ones
-  (recall@5 there goes 95% to 85%).
+  ~0.4 s, and on the hard set it keeps the one existing miss and adds two
+  new ones (recall@5 there goes 95% to 85%).
 - **Embeddings miss one-step reasoning.** "satay try karna hai" does not find
   "is allergic to peanuts".
 - **The eval sets are small and written by one person.** The 61-case set was
@@ -105,7 +107,8 @@ Voyage clients are faked, so CI needs no API keys.
   extraction number. Opus results are from before the last prompt change.
 - **Most held-out misses are judgement calls.** "Hyderabad ki biryani ka koi
   muqabla nahi" and a rant about a bad movie were labelled as small talk;
-  Haiku saved them as preferences. The one missed fact, "runs a food blog on
+  Haiku saved the first as a preference in every run and the second as an
+  event in two of three runs. The one missed fact, "runs a food blog on
   Instagram with 20k followers", was saved as two separate memories, which
   the judge did not count. Labels were left as written before the run.
 
