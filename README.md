@@ -4,6 +4,8 @@
 
 [![ci](https://github.com/mahelikaa/smriti/actions/workflows/ci.yml/badge.svg)](https://github.com/mahelikaa/smriti/actions/workflows/ci.yml)
 
+![smriti remembering, superseding, skipping a mood and forgetting, against the real stack](docs/demo.gif)
+
 Long-term memory for a chat companion that talks in Hinglish. Every message
 goes in, a worker decides what is worth remembering, and the companion can
 search those memories later. It also has to know what to forget: passing
@@ -123,6 +125,9 @@ curl -X POST localhost:8000/v1/users/u1/turns -H 'content-type: application/json
   -d '{"external_id":"m1","role":"user","text":"main Pune shift ho gayi","sent_at":"2026-11-23T10:00:00+05:30"}'
 curl 'localhost:8000/v1/users/u1/memories/search?q=where+do+i+live'
 ```
+
+`./scripts/demo.sh` runs the demo above against the running stack (needs `jq`);
+`vhs scripts/demo.tape` re-records the GIF.
 
 Postgres, the API (port 8000) and the worker start together; migrations run
 on a fresh volume.
