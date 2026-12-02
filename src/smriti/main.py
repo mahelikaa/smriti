@@ -227,7 +227,8 @@ async def create_turn(
         )
 
         if row is not None:
-            await conn.execute(ENQUEUE_EXTRACTION_JOB, row["id"])
+            if turn.role == "user":
+                await conn.execute(ENQUEUE_EXTRACTION_JOB, row["id"])
             response.status_code = 201
             return dict(row)
 

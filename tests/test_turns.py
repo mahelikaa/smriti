@@ -304,6 +304,22 @@ async def test_both_roles(client, role):
     assert result.json()["items"][0]["role"] == role
 
 
+async def test_only_user_turns_are_queued_for_extraction(client):
+    user = await client.post("/v1/users/alice/turns", json=make_payload())
+    assistant = await client.post(
+        "/v1/users/alice/turns",
+        json=make_payload(
+            external_id="msg2", role="assistant", text="Tum Pune mein rehti ho na?"
+        ),
+    )
+
+    assert user.status_code == 201
+    assert assistant.status_code == 201
+
+    jobs = await get_extraction_jobs()
+    assert [job["turn_id"] for job in jobs] == [user.json()["id"]]
+
+
 async def test_failed_enqueue_rolls_back_turn(client, monkeypatch):
     monkeypatch.setattr(
         main,
