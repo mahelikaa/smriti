@@ -46,8 +46,11 @@ def fake_response(stop_reason="end_turn", memories=None):
 REQ = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
 
 
-def status_error(cls, code):
-    return cls("boom", response=httpx.Response(code, request=REQ), body=None)
+def status_error(code):
+    sdk = anthropic.AsyncAnthropic(api_key="test", max_retries=0)
+    return sdk._make_status_error(
+        "boom", body=None, response=httpx.Response(code, request=REQ)
+    )
 
 
 def make_validation_error():
@@ -113,10 +116,13 @@ async def test_missing_parsed_output_is_not_retryable():
 @pytest.mark.parametrize(
     "error, retryable",
     [
-        (status_error(anthropic.RateLimitError, 429), True),
-        (status_error(anthropic.InternalServerError, 529), True),
+        (status_error(429), True),
+        (status_error(500), True),
+        (status_error(503), True),
+        (status_error(529), True),
         (anthropic.APITimeoutError(request=REQ), True),
-        (status_error(anthropic.BadRequestError, 400), False),
+        (status_error(400), False),
+        (status_error(401), False),
         (make_validation_error(), False),
     ],
 )

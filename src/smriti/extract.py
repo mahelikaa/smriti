@@ -52,6 +52,7 @@ If the user is sarcastic, save what they mean, not the literal words.
 RETRYABLE_ERRORS = (
     anthropic.RateLimitError,  # 429
     anthropic.InternalServerError,  # 5xx
+    anthropic.OverloadedError,  # 529
     anthropic.APIConnectionError,
 )
 
